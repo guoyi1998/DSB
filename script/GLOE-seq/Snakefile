@@ -1,0 +1,163 @@
+configfile: "config/config.yaml"
+
+
+from pathlib import Path
+
+SAMPLES = config["samples"]
+FASTQ_DIR = config["paths"]["fastq_dir"]
+FASTQ_SUFFIX = config["paths"]["fastq_suffix"]
+OUTDIR = config["paths"]["output_dir"]
+BOWTIE2_INDEX = config["paths"]["bowtie2_index"]
+
+if not SAMPLES:
+    raise ValueError("No samples found. Add at least one sample to config/config.yaml.")
+
+
+def raw_fastq(wildcards):
+    return str(Path(FASTQ_DIR) / f"{wildcards.sample}{FASTQ_SUFFIX}")
+
+
+rule all:
+    input:
+        expand(f"{OUTDIR}/dedup/{{sample}}_dedu.bam", sample=SAMPLES),
+        expand(f"{OUTDIR}/dedup/{{sample}}_dedu.bai", sample=SAMPLES),
+        expand(f"{OUTDIR}/dedup/{{sample}}.metrics.txt", sample=SAMPLES),
+        expand(f"{OUTDIR}/qc/bowtie2/{{sample}}.stat", sample=SAMPLES),
+        expand(f"{OUTDIR}/trimmed/{{sample}}_R1_trimmed_fastqc.html", sample=SAMPLES),
+
+
+rule trim_galore:
+    input:
+        fastq=raw_fastq,
+    output:
+        trimmed=f"{OUTDIR}/trimmed/{{sample}}_R1_trimmed.fq.gz",
+        report=f"{OUTDIR}/trimmed/{{sample}}_R1.fq.gz_trimming_report.txt",
+        fastqc_html=f"{OUTDIR}/trimmed/{{sample}}_R1_trimmed_fastqc.html",
+        fastqc_zip=f"{OUTDIR}/trimmed/{{sample}}_R1_trimmed_fastqc.zip",
+    log:
+        f"{OUTDIR}/logs/trim_galore/{{sample}}.log",
+    benchmark:
+        f"{OUTDIR}/benchmarks/trim_galore/{{sample}}.tsv"
+    conda:
+        "envs/endseq.yaml"
+    threads: config["threads"]["trim_galore"]
+    params:
+        outdir=f"{OUTDIR}/trimmed",
+        quality=config["params"]["trim_galore"]["quality"],
+        stringency=config["params"]["trim_galore"]["stringency"],
+        length=config["params"]["trim_galore"]["length"],
+        error_rate=config["params"]["trim_galore"]["error_rate"],
+        extra=config["params"]["trim_galore"]["extra"],
+    shell:
+        """
+        trim_galore \
+            -q {params.quality} \
+            -j {threads} \
+            --phred33 \
+            --stringency {params.stringency} \
+            --length {params.length} \
+            -e {params.error_rate} \
+            --fastqc \
+            --gzip \
+            -o {params.outdir} \
+            {params.extra} \
+            {input.fastq} > {log} 2>&1
+        """
+
+
+rule align_and_filter:
+    input:
+        trimmed=f"{OUTDIR}/trimmed/{{sample}}_R1_trimmed.fq.gz",
+    output:
+        bam=temp(f"{OUTDIR}/alignment/{{sample}}_q10.bam"),
+        stats=f"{OUTDIR}/qc/bowtie2/{{sample}}.stat",
+    log:
+        f"{OUTDIR}/logs/samtools_view/{{sample}}.log",
+    benchmark:
+        f"{OUTDIR}/benchmarks/align_and_filter/{{sample}}.tsv"
+    conda:
+        "envs/endseq.yaml"
+    threads: config["threads"]["bowtie2"] + config["threads"]["samtools_view"]
+    params:
+        index=BOWTIE2_INDEX,
+        mode=config["params"]["bowtie2"]["mode"],
+        max_insert=config["params"]["bowtie2"]["max_insert"],
+        score_min=config["params"]["bowtie2"]["score_min"],
+        min_mapq=config["params"]["samtools_view"]["min_mapq"],
+        bowtie2_threads=config["threads"]["bowtie2"],
+        samtools_view_threads=config["threads"]["samtools_view"],
+    shell:
+        """
+        set -o pipefail
+        bowtie2 \
+            -t \
+            -q \
+            -p {params.bowtie2_threads} \
+            {params.mode} \
+            -X {params.max_insert} \
+            --score-min {params.score_min} \
+            -x {params.index} \
+            -U {input.trimmed} \
+            2> {output.stats} \
+        | samtools view \
+            -@ {params.samtools_view_threads} \
+            -bh \
+            -q {params.min_mapq} \
+            -o {output.bam} \
+            - 2> {log}
+        """
+
+
+rule sort_bam:
+    input:
+        bam=f"{OUTDIR}/alignment/{{sample}}_q10.bam",
+    output:
+        bam=f"{OUTDIR}/alignment/{{sample}}_q10.sort.bam",
+    log:
+        f"{OUTDIR}/logs/samtools_sort/{{sample}}.log",
+    benchmark:
+        f"{OUTDIR}/benchmarks/samtools_sort/{{sample}}.tsv"
+    conda:
+        "envs/endseq.yaml"
+    threads: config["threads"]["samtools_sort"]
+    params:
+        extra=config["params"]["samtools_sort"]["extra"],
+    shell:
+        """
+        samtools sort \
+            -@ {threads} \
+            {params.extra} \
+            -o {output.bam} \
+            {input.bam} 2> {log}
+        """
+
+
+rule mark_duplicates:
+    input:
+        bam=f"{OUTDIR}/alignment/{{sample}}_q10.sort.bam",
+    output:
+        bam=f"{OUTDIR}/dedup/{{sample}}_dedu.bam",
+        bai=f"{OUTDIR}/dedup/{{sample}}_dedu.bai",
+        metrics=f"{OUTDIR}/dedup/{{sample}}.metrics.txt",
+    log:
+        f"{OUTDIR}/logs/picard/{{sample}}.log",
+    benchmark:
+        f"{OUTDIR}/benchmarks/picard/{{sample}}.tsv"
+    conda:
+        "envs/endseq.yaml"
+    threads: config["threads"]["picard"]
+    resources:
+        mem_mb=config["resources"]["picard_mem_mb"],
+    params:
+        java_memory=config["params"]["picard"]["java_memory"],
+        extra=config["params"]["picard"]["extra"],
+    shell:
+        """
+        picard -Xmx{params.java_memory} MarkDuplicates \
+            I={input.bam} \
+            O={output.bam} \
+            M={output.metrics} \
+            REMOVE_DUPLICATES=true \
+            CREATE_INDEX=true \
+            {params.extra} > {log} 2>&1
+        """

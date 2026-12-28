@@ -1,0 +1,49 @@
+# Samples are single-end END-seq libraries. Do not include the _R1.fq.gz suffix.
+samples:
+  - "231029PA"
+  - "231029PD"
+
+paths:
+  # Input files: <fastq_dir>/<sample><fastq_suffix>
+  fastq_dir: "data/raw"
+  fastq_suffix: "_R1.fq.gz"
+  output_dir: "results"
+  # Bowtie2 index prefix, without .1.bt2, .2.bt2, etc.
+  bowtie2_index: "resources/reference/hg38XX"
+
+threads:
+  trim_galore: 10
+  bowtie2: 60
+  samtools_view: 60
+  samtools_sort: 40
+  picard: 1
+
+resources:
+  # Total memory available to the Picard rule, including JVM overhead.
+  picard_mem_mb: 45000
+
+params:
+  trim_galore:
+    quality: 20
+    stringency: 3
+    length: 20
+    error_rate: 0.1
+    # Example: "--path_to_cutadapt /path/to/cutadapt"
+    extra: ""
+
+  bowtie2:
+    mode: "--very-sensitive"
+    max_insert: 2000
+    score_min: "L,0,-0.4"
+
+  samtools_view:
+    min_mapq: 10
+
+  samtools_sort:
+    # Example: "-m 2G"
+    extra: ""
+
+  picard:
+    java_memory: "40g"
+    # Example: "VALIDATION_STRINGENCY=LENIENT"
+    extra: ""
