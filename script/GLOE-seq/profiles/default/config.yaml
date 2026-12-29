@@ -1,4 +1,0 @@
-cores: 120
-use-conda: true
-rerun-incomplete: true
-printshellcmds: true
