@@ -1,0 +1,9 @@
+SampleID,Tissue,Factor,Condition,Treatment,Replicate,bamReads,ControlID,bamControl,Peaks,PeakCaller
+APH_R1,Hela-S3,H3K27ac,APH,APH,1,/mnt/disk5/2/hhy/loMNase-seq/20260817_jia1/merge/APH/APH_rep1_dedu.bam,,,/mnt/disk5/2/hhy/loMNase-seq/diff_peak/APH_0817_rep1_peaks_rmbl.narrowpeak,narrow
+DMSO_R1,Hela-S3,H3K27ac,DMSO,DMSO,1,/mnt/disk5/2/hhy/loMNase-seq/20260817_jia1/merge/DMSO/DMSO_rep1_dedu.bam,,,/mnt/disk5/2/hhy/loMNase-seq/diff_peak/DMSO_0817_rep1_peaks_rmbl.narrowpeak,narrow
+APH_R2,Hela-S3,H3K27ac,APH,APH,2,/mnt/disk5/2/hhy/loMNase-seq/20260817_jia1/merge/APH/APH_rep2_dedu.bam,,,/mnt/disk5/2/hhy/loMNase-seq/diff_peak/APH_0817_rep2_peaks_rmbl.narrowpeak,narrow
+DMSO_R2,Hela-S3,H3K27ac,DMSO,DMSO,2,/mnt/disk5/2/hhy/loMNase-seq/20260817_jia1/merge/DMSO/DMSO_rep2_dedu.bam,,,/mnt/disk5/2/hhy/loMNase-seq/diff_peak/DMSO_0817_rep2_peaks_rmbl.narrowpeak,narrow
+APH_R3,Hela-S3,H3K27ac,APH,APH,3,/mnt/disk5/2/hhy/loMNase-seq/20260830/APH_rep1_all_dedu.bam,,,/mnt/disk5/2/hhy/loMNase-seq/diff_peak/APH_0830_rep1_peaks_rmbl.narrowpeak,narrow
+DMSO_R3,Hela-S3,H3K27ac,DMSO,DMSO,3,/mnt/disk5/2/hhy/loMNase-seq/20260830/DMSO_rep1_all_dedu.bam,,,/mnt/disk5/2/hhy/loMNase-seq/diff_peak/DMSO_0830_rep1_peaks_rmbl.narrowpeak,narrow
+APH_R4,Hela-S3,H3K27ac,APH,APH,4,/mnt/disk5/2/hhy/loMNase-seq/20260830/APH_rep2_all_dedu.bam,,,/mnt/disk5/2/hhy/loMNase-seq/diff_peak/APH_0830_rep2_peaks_rmbl.narrowpeak,narrow
+DMSO_R4,Hela-S3,H3K27ac,DMSO,DMSO,4,/mnt/disk5/2/hhy/loMNase-seq/20260830/DMSO_rep2_all_dedu.bam,,,/mnt/disk5/2/hhy/loMNase-seq/diff_peak/DMSO_0830_rep2_peaks_rmbl.narrowpeak,narrow
