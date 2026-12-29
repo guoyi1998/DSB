@@ -1,0 +1,60 @@
+# Samples are single-end END-seq libraries. Do not include the _R1.fq.gz suffix.
+samples:
+  - "APH"
+
+paths:
+  # Input files: <fastq_dir>/<sample><fastq_suffix>
+  fastq_dir: "/mnt/disk5/2/hhy/APH_DMSO_paper/script/GLOE-seq/endseq-snakemake-noconda/test"
+  fastq_suffix: "_R1.fq.gz"
+  output_dir: "results"
+  # Bowtie2 index prefix, without .1.bt2, .2.bt2, etc.
+  bowtie2_index: "/ssd/index/bowtie2/hg38XX"
+
+# No conda environment is used. Each tool is resolved from $PATH by default.
+# To run with pre-installed binaries outside $PATH, replace the bare command
+# name with its absolute path, e.g. "/usr/local/bin/trim_galore".
+tools:
+  trim_galore: "/usr/local/bin/trim_galore"
+  fastqc: "fastqc"          # required by trim_galore --fastqc
+  bowtie2: "/opt/bowtie2-2.4.5/bowtie2"
+  samtools: "/usr/local/bin/samtools"
+  java: "/usr/bin/java"              # required only when picard points to a .jar file
+  picard: "/mnt/disk1/1/gy/software/Picard/picard.jar"          # wrapper executable OR absolute path to picard.jar
+  cutadapt: "/usr/local/bin/cutadapt"              # optional: absolute path -> --path_to_cutadapt for trim_galore
+
+threads:
+  trim_galore: 10
+  bowtie2: 60
+  samtools_view: 60
+  samtools_sort: 40
+  picard: 1
+
+resources:
+  # Total memory available to the Picard rule, including JVM overhead.
+  picard_mem_mb: 45000
+
+params:
+  trim_galore:
+    quality: 20
+    stringency: 3
+    length: 20
+    error_rate: 0.1
+    # Example: "--path_to_cutadapt /path/to/cutadapt"
+    extra: ""
+
+  bowtie2:
+    mode: "--very-sensitive"
+    max_insert: 2000
+    score_min: "L,0,-0.4"
+
+  samtools_view:
+    min_mapq: 10
+
+  samtools_sort:
+    # Example: "-m 2G"
+    extra: ""
+
+  picard:
+    java_memory: "40g"
+    # Example: "VALIDATION_STRINGENCY=LENIENT"
+    extra: ""
